@@ -453,8 +453,10 @@ return 1===t.length?t:"{"+(t||" ")+"}"}return this.ctrlSeq+"_"+t(this.ends[Tt].l
 #historyDialog{position:fixed;margin:0 0 0 auto;inset:0;height:100dvh;max-height:100dvh;width:min(420px,100vw);max-width:100vw;border:0;border-left:1px solid var(--border);padding:0;background:var(--surface);color:var(--foreground);box-shadow:var(--shadow)}
 #historyDialog::backdrop{background:oklch(.25 .01 165 / .25)}.history-head{padding:24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}.history-head h2{font-size:20px;margin:0 0 5px}.history-head small,.history-summary{font-size:12px;color:var(--muted)}.history-backups{padding:18px 24px;display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border)}#historyList{padding:20px 24px;overflow:auto;height:calc(100dvh - 205px)}.history-entry{border:1px solid var(--border);border-radius:6px;padding:16px;margin-bottom:12px}.history-entry time{font-size:13px;font-weight:600;display:block;margin:5px 0 8px}.history-entry .history-tag{font-size:10px;color:var(--primary);text-transform:uppercase}.history-entry .history-actions{display:flex;gap:6px;margin-top:14px}.history-entry .btn{padding:7px 10px}.history-entry .icon-btn{width:32px;height:32px;margin-left:auto}.history-empty{text-align:center;color:var(--muted);padding:48px 0;font-size:13px}#historyMessage{padding:0 24px;font-size:12px;color:var(--danger)}
 @media(max-width:800px){#saveStatus{position:fixed;top:105px;left:14px;font-size:9px}.history-head{padding:20px}.header-actions #historyButton span{display:none}}
+/* Imágenes de ecuaciones: el contenido se manipula como cualquier otro elemento. */
+.img{position:absolute;transform-origin:0 0;line-height:0;user-select:none}.img img{display:block;width:100%;height:100%;pointer-events:none;user-select:none;-webkit-user-drag:none}#selectionProcess,#selectionRestore{display:none}#selectionProcess:disabled,#selectionRestore:disabled{opacity:.35}.paste-tip{font-size:11px;color:var(--muted);margin-left:auto}.image-processing{pointer-events:none;opacity:.6}
 </style>
-<meta name="description" content="Pizarra matemática con guardado automático e historial local con fecha y hora.">
+<meta name="description" content="Pizarra matemática con fórmulas de IA, imágenes de ecuaciones sin fondo, mejora de nitidez, historial y exportación.">
 </head>
 <body><header class="app-header"><div class="brand"><div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/></svg></div><div><h1>Pizarra Matemática</h1><small>MI CUADERNO</small></div></div><div class="header-actions"><span id="saveStatus" role="status" aria-live="polite">Guardado local</span><button class="btn" id="historyButton" aria-label="Abrir historial" title="Abrir historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2"/></svg><span>Historial</span></button><label class="font-picker" for="fontFamily"><span>Letra</span><select id="fontFamily" aria-label="Tipo de letra" title="Tipo de letra para el texto"><option value="Arial, sans-serif" style="font-family:Arial,sans-serif">Arial</option><option value="'Times New Roman', serif" style="font-family:'Times New Roman',serif">Times New Roman</option><option value="Georgia, serif" style="font-family:Georgia,serif">Georgia</option><option value="'Courier New', monospace" style="font-family:'Courier New',monospace">Courier New</option><option value="Verdana, sans-serif" style="font-family:Verdana,sans-serif">Verdana</option></select></label><label class="text-color-picker" for="textColor" title="Color del texto"><span>Color</span><input type="color" id="textColor" value="#1d2b4f" aria-label="Color del texto"></label><button class="btn text-bold" id="textBold" type="button" title="Activar o quitar negrita" aria-label="Negrita del texto" aria-pressed="false"><strong>B</strong><span>Negrita</span></button><button class="btn" id="png" title="Descargar hoja en PNG" aria-label="Descargar hoja en PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m21 15-6-6-12 12"/></svg><span>PNG</span></button><button class="btn" id="pdf" title="Descargar todas las hojas en PDF" aria-label="Descargar todas las hojas en PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H5v20h14V7Z"/><path d="M14 2v6h5M8 13h8M8 17h6"/></svg><span>PDF</span></button></div></header>
 <div class="workspace-top"><div class="sheet-heading"><strong id="sheetTitle">Hoja 01</strong><span>/</span><span id="itemCount">0 elementos</span></div><div class="background-tools"><span class="background-label">PAPEL</span><div class="bar" id="bgs" title="Fondo">
@@ -471,7 +473,7 @@ return 1===t.length?t:"{"+(t||" ")+"}"}return this.ctrlSeq+"_"+t(this.ends[Tt].l
  <div id="historyMessage" role="alert"></div><div id="historyList"></div>
 </dialog>
 
-<div id="board"><div id="viewport"><div id="sheet"><canvas id="cv"></canvas><div id="layer"></div><div id="ti" contenteditable="true" spellcheck="true"></div></div><div id="selectionActions" role="toolbar" aria-label="Acciones de la selección"><button id="selectionDuplicate" type="button" title="Duplicar selección" aria-label="Duplicar selección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button><button id="selectionDelete" class="delete-action" type="button" title="Eliminar selección" aria-label="Eliminar selección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div></div>
+<div id="board"><div id="viewport"><div id="sheet"><canvas id="cv"></canvas><div id="layer"></div><div id="ti" contenteditable="true" spellcheck="true"></div></div><div id="selectionActions" role="toolbar" aria-label="Acciones de la selección"><button id="selectionDuplicate" type="button" title="Duplicar selección" aria-label="Duplicar selección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button><button id="selectionProcess" type="button" title="Quitar fondo y mejorar nitidez" aria-label="Quitar fondo y mejorar nitidez"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 5 5L8 21H3v-5Z"/><path d="m6 3 .7 2.3L9 6l-2.3.7L6 9l-.7-2.3L3 6l2.3-.7Zm13 10 .7 2.3L22 16l-2.3.7L19 19l-.7-2.3L16 16l2.3-.7Z"/></svg></button><button id="selectionRestore" type="button" title="Restaurar imagen original" aria-label="Restaurar imagen original"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.6 7M3 4v7h7"/></svg></button><button id="selectionDelete" class="delete-action" type="button" title="Eliminar selección" aria-label="Eliminar selección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></div></div>
 
 
 
@@ -492,6 +494,7 @@ return 1===t.length?t:"{"+(t||" ")+"}"}return this.ctrlSeq+"_"+t(this.ends[Tt].l
   <button data-t="axes" title="Plano cartesiano" aria-label="Plano cartesiano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M12 21V3m-3 3 3-3 3 3m3 3 3 3-3 3M6 10v4m12-4v4M10 18h4m-4-12h4"/></svg></button>
   <button data-t="text" title="Texto (T)" aria-label="Texto (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6V3h16v3M12 3v18m-4 0h8"/></svg></button>
   <button id="fxBtn" title="Insertar función" aria-label="Insertar función"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h-3c-2 0-3 1-3 3L8 18c0 2-1 3-3 3H3M5 10h10m1 5 5 6m0-6-5 6"/></svg></button>
+  <button id="imageBtn" title="Añadir imagen de ecuación" aria-label="Añadir imagen de ecuación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></button><input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
   <div class="sep"></div>
   <span id="colors" aria-label="Colores"></span>
   <input id="size" type="range" min="1" max="30" value="3" title="Grosor">
@@ -611,9 +614,12 @@ function L(n){if(!n)return '';switch(n.t){
  }return ''}
 const SUP={'⁰':'0','¹':'1','²':'2','³':'3','⁴':'4','⁵':'5','⁶':'6','⁷':'7','⁸':'8','⁹':'9','⁻':'-','ⁿ':'n'},SUB={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4','₅':'5','₆':'6','₇':'7','₈':'8','₉':'9'};
 function norm(s){
-  s=s.replace(/[\u200b\u00a0]/g,' ').replace(/[–—]/g,'-').replace(/[’′]/g,"'").replace(/″/g,"''");
+  s=String(s||'');
+  s=s.replace(/[\u200b\u00a0]/g,' ').replace(/[–—]/g,'-').replace(/⁄/g,'/').replace(/[’′]/g,"'").replace(/″/g,"''");
+  s=s.replace(/([A-Za-z]+)([⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+)/g,(m,letters,sup)=>{const power='^('+[...sup].map(c=>SUP[c]).join('')+')';return letters.length>1&&!FN[letters.toLowerCase()]?letters.slice(0,-1)+'*'+letters.slice(-1)+power:letters+power});
   s=s.replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻ⁿ]+)/g,m=>'^('+[...m].map(c=>SUP[c]).join('')+')');
   s=s.replace(/([₀-₉]+)/g,m=>[...m].map(c=>SUB[c]).join(''));
+  s=s.normalize('NFKC').replace(/⁄/g,'/');
   s=s.replace(/√\s*\(/g,'sqrt(').replace(/∛\s*\(/g,'root(3,').replace(/√\s*([A-Za-z0-9]+)/g,'sqrt($1)')
      .replace(/π/g,' pi ').replace(/∞/g,' inf ').replace(/θ/g,' theta ').replace(/α/g,' alpha ').replace(/β/g,' beta ').replace(/λ/g,' lambda ').replace(/Δ/g,' Delta ')
      .replace(/≠/g,'!=').replace(/→/g,'->').replace(/⇒/g,'=>').replace(/\bpm\b|\+-/g,'±');
@@ -623,6 +629,70 @@ function norm(s){
   return s.trim()}
 function polish(l){return l.replace(/\\left\(([A-Za-z0-9_{}\\ ,']{1,14})\\right\)/g,(m,x)=>/\\frac|\\sum|\\int/.test(x)?m:'('+x+')')}
 function toLatex(s){s=norm(s||'');if(!s)return '';if(/\\[a-zA-Z]/.test(s))return s;try{return polish(L(parse(s)))}catch(e){return s}}
+
+/* Portapapeles de IA: recupera LaTeX o MathML antes de usar texto plano. */
+const MATH_SYMBOLS={'α':'\\alpha','β':'\\beta','γ':'\\gamma','δ':'\\delta','ε':'\\epsilon','θ':'\\theta','λ':'\\lambda','μ':'\\mu','ν':'\\nu','ξ':'\\xi','π':'\\pi','ρ':'\\rho','σ':'\\sigma','τ':'\\tau','φ':'\\phi','χ':'\\chi','ψ':'\\psi','ω':'\\omega','Γ':'\\Gamma','Δ':'\\Delta','Θ':'\\Theta','Λ':'\\Lambda','Σ':'\\Sigma','Φ':'\\Phi','Ψ':'\\Psi','Ω':'\\Omega','∞':'\\infty','∂':'\\partial','∇':'\\nabla','−':'-','±':'\\pm','∓':'\\mp','×':'\\times','÷':'\\div','·':'\\cdot','≤':'\\le','≥':'\\ge','≠':'\\ne','≈':'\\approx','≡':'\\equiv','→':'\\to','←':'\\leftarrow','↔':'\\leftrightarrow','⇒':'\\Rightarrow','⇔':'\\Leftrightarrow','∑':'\\sum','∏':'\\prod','∫':'\\int','∬':'\\iint','∭':'\\iiint','√':'\\sqrt{}','∈':'\\in','∉':'\\notin','⊂':'\\subset','⊆':'\\subseteq','∪':'\\cup','∩':'\\cap','∀':'\\forall','∃':'\\exists','∅':'\\varnothing','°':'^\\circ','…':'\\ldots','⋯':'\\cdots','′':"'",'″':"''"};
+function escapeLatexText(value){return String(value||'').replace(/\\/g,'\\textbackslash ').replace(/([#$%&_{}])/g,'\\$1')}
+function mathIdentifier(value){const s=String(value||'').normalize('NFKC').trim();if(MATH_SYMBOLS[s])return MATH_SYMBOLS[s];if(FN[s.toLowerCase()])return FN[s.toLowerCase()];if(/^[A-Za-z0-9]$/.test(s))return s;return '\\mathrm{'+escapeLatexText(s)+'}'}
+function mathChildren(node){return [...node.children].filter(child=>!['annotation','annotation-xml'].includes(child.localName.toLowerCase()))}
+function mathMLNode(node){
+ if(!node)return '';const tag=node.localName.toLowerCase(),children=mathChildren(node),parts=children.map(mathMLNode),text=(node.textContent||'').normalize('NFKC').trim();
+ if(['math','mrow','mstyle','merror','mpadded','maction'].includes(tag))return parts.join('');
+ if(tag==='semantics')return parts[0]||'';
+ if(tag==='mi')return mathIdentifier(text);
+ if(tag==='mn')return text;
+ if(tag==='mo'){if(/[\u2061\u2062]/.test(text))return '';if(text==='\u2063')return ',';if(text==='\u2064')return '+';return MATH_SYMBOLS[text]||({'¬':'\\neg','∧':'\\wedge','∨':'\\vee','⊕':'\\oplus','⊗':'\\otimes','∝':'\\propto','∼':'\\sim','≅':'\\cong','≪':'\\ll','≫':'\\gg','|':'|','∥':'\\parallel'}[text]||text)}
+ if(tag==='mtext')return '\\text{'+escapeLatexText(text)+'}';
+ if(tag==='mspace')return /^(1|2)em$/.test(node.getAttribute('width')||'')?'\\quad':'\\;';
+ if(tag==='mfrac')return '\\frac{'+(parts[0]||'')+'}{'+(parts[1]||'')+'}';
+ if(tag==='msqrt')return '\\sqrt{'+parts.join('')+'}';
+ if(tag==='mroot')return '\\sqrt['+(parts[1]||'')+']{'+(parts[0]||'')+'}';
+ if(tag==='msup')return '{'+(parts[0]||'')+'}^{'+(parts[1]||'')+'}';
+ if(tag==='msub')return '{'+(parts[0]||'')+'}_{'+(parts[1]||'')+'}';
+ if(tag==='msubsup')return '{'+(parts[0]||'')+'}_{'+(parts[1]||'')+'}^{'+(parts[2]||'')+'}';
+ if(tag==='munderover')return '{'+(parts[0]||'')+'}_{'+(parts[1]||'')+'}^{'+(parts[2]||'')+'}';
+ if(tag==='munder')return '\\underset{'+(parts[1]||'')+'}'+'{'+(parts[0]||'')+'}';
+ if(tag==='mover'){const accent={'¯':'\\bar','ˉ':'\\bar','^':'\\hat','ˆ':'\\hat','→':'\\vec','⃗':'\\vec','˙':'\\dot','¨':'\\ddot','˜':'\\tilde'}[children[1]?.textContent?.trim()];return accent?accent+'{'+(parts[0]||'')+'}':'\\overset{'+(parts[1]||'')+'}'+'{'+(parts[0]||'')+'}'}
+ if(tag==='mfenced'){const fence=v=>({'(':'(',')':')','[':'[',']':']','{':'\\{','}':'\\}','|':'|','':'.'}[v]??v);const open=fence(node.getAttribute('open')??'('),close=fence(node.getAttribute('close')??')'),separator=node.getAttribute('separators')||',';return '\\left'+open+parts.join(separator[0]===','? ',\\;':separator[0]||',')+'\\right'+close}
+ if(tag==='mtable')return '\\begin{aligned}'+children.map(mathMLNode).join(' \\\\ ')+'\\end{aligned}';
+ if(tag==='mtr')return parts.join(' & ');
+ if(tag==='mtd')return parts.join('');
+ if(tag==='menclose')return (node.getAttribute('notation')||'').includes('box')?'\\boxed{'+parts.join('')+'}':'\\cancel{'+parts.join('')+'}';
+ if(tag==='mphantom')return '\\phantom{'+parts.join('')+'}';
+ return parts.join('')||escapeLatexText(text);
+}
+function mathMLToLatex(math){return cleanLatexSource(mathMLNode(math))}
+function cleanLatexSource(value){
+ let s=String(value??'').replace(/[\u200b\u00a0]/g,' ').trim();
+ s=s.replace(/^```(?:latex|tex|math)?\s*/i,'').replace(/\s*```$/,'').trim();
+ const wrappers=[[/^\$\$([\s\S]+)\$\$$/,'$1'],[/^\$([\s\S]+)\$$/,'$1'],[/^\\\(([\s\S]+)\\\)$/,'$1'],[/^\\\[([\s\S]+)\\\]$/,'$1']];
+ for(const [pattern,replacement] of wrappers){if(pattern.test(s)){s=s.replace(pattern,replacement).trim();break}}
+ if(/^\[[\s\S]*\\[A-Za-z]+[\s\S]*\]$/.test(s))s=s.slice(1,-1).trim();
+ return s.replace(/\\displaystyle/g,'').trim();
+}
+function formulaFromHtml(html){
+ if(!html)return '';const doc=new DOMParser().parseFromString(html,'text/html');
+ const annotations=[...doc.querySelectorAll('annotation[encoding*="tex" i],annotation[encoding*="latex" i],[data-latex],[data-formula],[data-math]')];
+ for(const node of annotations){const value=node.getAttribute('data-latex')||node.getAttribute('data-formula')||node.getAttribute('data-math')||node.textContent;const latex=cleanLatexSource(value);if(latex)return latex}
+ const maths=[...doc.querySelectorAll('math')].filter(node=>!node.parentElement?.closest('math'));
+ if(maths.length){const converted=maths.map(mathMLToLatex).filter(Boolean);if(converted.length)return converted.join('\\qquad')}
+ const scripts=[...doc.querySelectorAll('script[type*="math/tex"]')];if(scripts.length)return cleanLatexSource(scripts.map(node=>node.textContent).join(' \\qquad '));
+ return '';
+}
+function looksLikeFormula(value){const s=cleanLatexSource(value);if(!s||s.length>12000)return false;if(/\\[A-Za-z]+/.test(s))return true;return /[=<>_^±√∑∏∫∞πθαβλΔ²³⁻₀₁₂₃₄₅₆₇₈₉≤≥≠≈]/.test(s)}
+function formulaFromPlainText(value){
+ const text=String(value||'').trim();if(!text)return '';
+ const delimited=[/\$\$([\s\S]+?)\$\$/,/\\\[([\s\S]+?)\\\]/,/\\\(([\s\S]+?)\\\)/,/\$([^$\n]+)\$/];
+ for(const pattern of delimited){const match=text.match(pattern);if(match&&match[1].trim())return cleanLatexSource(match[1])}
+ const clean=cleanLatexSource(text);return looksLikeFormula(clean)?toLatex(clean):'';
+}
+function formulaFromClipboard(data){
+ if(!data)return '';
+ for(const type of ['application/x-latex','text/latex','application/x-tex']){const value=data.getData(type);if(value)return cleanLatexSource(value)}
+ for(const type of ['application/mathml+xml','application/xml','text/xml']){const value=data.getData(type);if(value){const doc=new DOMParser().parseFromString(value,'text/xml'),math=doc.querySelector('math');if(math)return mathMLToLatex(math)}}
+ const fromHtml=formulaFromHtml(data.getData('text/html'));if(fromHtml)return fromHtml;
+ return formulaFromPlainText(data.getData('text/plain'));
+}
 
 /* TEXT_MODEL_START */
 function normalizePlainText(value){return String(value??'').replace(/\r\n?/g,'\n').replace(/\u0000/g,'')}
@@ -692,15 +762,16 @@ function draw(){
 function renderLayer(){
   layer.innerHTML='';
   for(const it of P().items){
-    if(it.type!=='formula'&&it.type!=='text')continue;
-    const d=document.createElement('div');d.id='el'+it.id;d.className=it.type==='formula'?'fx':'txt';
-    d.style.left=it.x+'px';d.style.top=it.y+'px';d.style.transform='scale('+it.scale+')';d.style.color=it.color;
+    if(!['formula','text','image'].includes(it.type))continue;
+    const d=document.createElement('div');d.id='el'+it.id;d.className=it.type==='formula'?'fx':it.type==='image'?'img':'txt';
+    d.style.left=it.x+'px';d.style.top=it.y+'px';d.style.transform='scale('+it.scale+')';d.style.color=it.color||'#1d2b4f';
     if(it.type==='formula'){d.style.fontSize=(it.fs||34)+'px';try{katex.render('\\displaystyle '+it.latex,d,{throwOnError:false,displayMode:true,strict:false})}catch(e){d.textContent=it.src}}
+    else if(it.type==='image'){d.style.width=it.w+'px';d.style.height=it.h+'px';const img=document.createElement('img');img.src=it.src;img.alt='Imagen de ecuación matemática';img.draggable=false;d.appendChild(img)}
     else{d.style.fontSize=it.fs+'px';d.style.fontFamily=it.font||'Arial, sans-serif';d.style.fontWeight=it.bold?'700':'400';if(it.width){d.style.width=it.width+'px';d.style.whiteSpace='pre-wrap';d.style.overflowWrap='anywhere'}d.textContent=it.text}
     layer.appendChild(d)}}
 function renderAll(){renderLayer();draw();updPg()}
 function selBox(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const it of sel){const r=bbox(it);a=Math.min(a,r.x);b=Math.min(b,r.y);c=Math.max(c,r.x+r.w);d=Math.max(d,r.y+r.h)}return {x:a,y:b,w:c-a,h:d-b}}
-function updateSelectionActions(){const show=sel.length>0&&tool==='select';selectionActions.style.display=show?'flex':'none';selectionActions.setAttribute('aria-hidden',String(!show));if(!show)return;const b=selBox();selectionActions.style.left=Math.max(4,b.x*zoom-46)+'px';selectionActions.style.top=Math.max(4,b.y*zoom)+'px'}
+function updateSelectionActions(){const show=sel.length>0&&tool==='select',image=sel.length===1&&sel[0].type==='image'?sel[0]:null;selectionActions.style.display=show?'flex':'none';selectionActions.setAttribute('aria-hidden',String(!show));document.getElementById('selectionProcess').style.display=show&&image?'grid':'none';document.getElementById('selectionRestore').style.display=show&&image&&image.originalSrc?'grid':'none';document.getElementById('selectionRestore').disabled=!image||!image.originalSrc||image.src===image.originalSrc;if(!show)return;const b=selBox();selectionActions.style.left=Math.max(4,b.x*zoom-46)+'px';selectionActions.style.top=Math.max(4,b.y*zoom)+'px'}
 
 /* ================== Geometría ================== */
 function distSeg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
@@ -789,7 +860,69 @@ async function fromPhoto(file){
   finally{fphoto.disabled=false;ffile.value=''}}
 fphoto.addEventListener('click',()=>ffile.click());
 ffile.addEventListener('change',()=>fromPhoto(ffile.files[0]));
-document.addEventListener('paste',e=>{const image=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(image){e.preventDefault();e.stopPropagation();fromPhoto(image.getAsFile());return}const target=e.target;if(target===ti||ti.contains(target)||target.closest?.('input,textarea,#modal,#historyDialog,[contenteditable="true"]'))return;const text=e.clipboardData?.getData('text/plain');if(text){e.preventDefault();e.stopPropagation();pasteTextOnBoard(text)}},true);fcol.addEventListener('input',upd);
+/* Imágenes de ecuaciones: ampliación, contraste, nitidez y fondo transparente. */
+async function decodeImageFile(file){
+ if(!file||!file.type.startsWith('image/'))throw new Error('El archivo no es una imagen');
+ if(file.type==='image/svg+xml')throw new Error('Usa una imagen PNG, JPG, WebP o GIF');
+ if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}
+ return new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img)};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('No se pudo abrir la imagen'))};img.src=url});
+}
+function imageToCanvas(source,maxSide=2200){
+ const sw=source.naturalWidth||source.width,sh=source.naturalHeight||source.height;if(!sw||!sh)throw new Error('Imagen vacía');
+ const k=Math.min(1,maxSide/Math.max(sw,sh)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(sw*k));c.height=Math.max(1,Math.round(sh*k));const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(source,0,0,c.width,c.height);if(source.close)source.close();return c;
+}
+function loadImageUrl(src){return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('No se pudo abrir la imagen'));img.src=src})}
+function clampByte(value){return Math.max(0,Math.min(255,Math.round(value)))}
+function median(values){values.sort((a,b)=>a-b);return values[Math.floor(values.length/2)]||0}
+function enhanceEquationImage(base){
+ const originalSrc=base.toDataURL('image/png'),originalWidth=base.width,originalHeight=base.height,maxSide=Math.max(base.width,base.height);
+ let scale=maxSide<650?3:maxSide<1400?2:1;scale=Math.max(1,Math.min(scale,2800/maxSide,Math.sqrt(12000000/(base.width*base.height))));
+ const c=document.createElement('canvas');c.width=Math.max(1,Math.round(base.width*scale));c.height=Math.max(1,Math.round(base.height*scale));const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(base,0,0,c.width,c.height);
+ const source=g.getImageData(0,0,c.width,c.height),output=g.createImageData(c.width,c.height),src=source.data,dst=output.data,w=c.width,h=c.height;dst.set(src);
+ // Máscara de enfoque suave: define mejor los bordes sin cambiar la ecuación.
+ if(w*h<=6000000){const amount=.16;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;for(let channel=0;channel<3;channel++){const j=i+channel,neighbors=src[j-4]+src[j+4]+src[j-w*4]+src[j+w*4];dst[j]=clampByte((1+4*amount)*src[j]-amount*neighbors)}}}
+ const samples=[],step=Math.max(1,Math.floor(Math.min(w,h)/90));for(let x=0;x<w;x+=step){samples.push((x*4),((h-1)*w+x)*4)}for(let y=0;y<h;y+=step){samples.push((y*w)*4,(y*w+w-1)*4)}
+ const bg=[0,1,2].map(channel=>median(samples.map(i=>src[i+channel]))),bgLum=.2126*bg[0]+.7152*bg[1]+.0722*bg[2],light=bgLum>=128,range=Math.max(48,(light?bgLum:255-bgLum)*.48);
+ let transparent=0;for(let i=3;i<src.length;i+=Math.max(4,Math.floor(src.length/40000/4)*4))if(src[i]<16)transparent++;
+ const hadTransparency=transparent>20;let removed=false,minX=w,minY=h,maxX=-1,maxY=-1,visible=0;
+ const sharpened=new Uint8ClampedArray(dst);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=dst[i],green=dst[i+1],b=dst[i+2],oldAlpha=dst[i+3];let alpha=oldAlpha/255;
+  if(!hadTransparency){const lum=.2126*r+.7152*green+.0722*b,contrast=light?bgLum-lum:lum-bgLum,distance=Math.hypot(r-bg[0],green-bg[1],b-bg[2]),chroma=Math.max(r,green,b)-Math.min(r,green,b);let ink=Math.max(0,Math.min(1,(contrast-5)/range));if(chroma>24)ink=Math.max(ink,Math.max(0,Math.min(1,(distance-12)/105)));alpha=Math.min(alpha,Math.pow(ink,.82));dst[i+3]=clampByte(alpha*255)}
+  if(alpha>.07){visible++;minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y)}
+ }
+ removed=!hadTransparency;
+ if(visible<Math.max(8,w*h*.00005)){dst.set(sharpened);removed=false;minX=0;minY=0;maxX=w-1;maxY=h-1}
+ g.putImageData(output,0,0);
+ let result=c,resultScale=scale;
+ if(removed||hadTransparency){const pad=Math.round(6*scale),left=Math.max(0,minX-pad),top=Math.max(0,minY-pad),right=Math.min(w-1,maxX+pad),bottom=Math.min(h-1,maxY+pad);if(right>left&&bottom>top){result=document.createElement('canvas');result.width=right-left+1;result.height=bottom-top+1;result.getContext('2d').drawImage(c,left,top,result.width,result.height,0,0,result.width,result.height)}}
+ return {src:result.toDataURL('image/png'),originalSrc,originalWidth,originalHeight,width:result.width,height:result.height,qualityScale:resultScale,removed:removed||hadTransparency};
+}
+function imagePosition(w,h){
+ const viewW=board.clientWidth/zoom,viewH=board.clientHeight/zoom,baseX=board.scrollLeft/zoom+(viewW-w)/2,baseY=board.scrollTop/zoom+(viewH-h)/2,occupied=P().items.map(bbox),offsets=[0,40,-40,80,-80];
+ for(let row=0;row<12;row++)for(const offset of offsets){const x=Math.max(12,Math.min(W-w-12,baseX+offset)),y=Math.max(12,Math.min(H-h-12,baseY+row*100)),candidate={x:x-12,y:y-12,w:w+24,h:h+24};if(!occupied.some(box=>inter(candidate,box)))return {x,y}}
+ const bottom=Math.max(12,...occupied.map(box=>box.y+box.h+24));return {x:Math.max(12,Math.min(W-w-12,baseX)),y:Math.max(12,Math.min(H-h-12,bottom))};
+}
+async function insertBoardImage(file){
+ notice('Mejorando la imagen y quitando el fondo…');const source=await decodeImageFile(file),base=imageToCanvas(source),result=enhanceEquationImage(base);
+ let w=Math.max(36,Math.min(520,result.width/result.qualityScale,W-40)),h=w*result.height/result.width;const maxH=Math.max(100,Math.min(520,board.clientHeight/zoom*.65,H-40));if(h>maxH){w*=maxH/h;h=maxH}const p=imagePosition(w,h);
+ snap();const it={type:'image',id:uid++,x:p.x,y:p.y,w,h,scale:1,src:result.src,originalSrc:result.originalSrc,originalWidth:result.originalWidth,originalHeight:result.originalHeight,processed:result.removed};P().items.push(it);sel=[it];setTool('select');renderAll();saveLocal('Imagen añadida',true);notice(result.removed?'Imagen añadida con fondo transparente y mayor nitidez':'Imagen añadida y mejorada; no se detectó un fondo uniforme');
+}
+async function insertBoardImages(files){const button=document.getElementById('imageBtn');button.disabled=true;try{for(const file of files){try{await insertBoardImage(file)}catch(e){notice(e.message||'No se pudo insertar la imagen')}}}finally{button.disabled=false;document.getElementById('imageFile').value=''}}
+async function processSelectedImage(){const it=sel.length===1&&sel[0].type==='image'?sel[0]:null;if(!it)return;const button=document.getElementById('selectionProcess');button.disabled=true;notice('Procesando la imagen…');try{const original=it.originalSrc||it.src,img=await loadImageUrl(original),base=imageToCanvas(img),result=enhanceEquationImage(base),old=bbox(it),newW=old.w/it.scale,newH=newW*result.height/result.width;snap();it.originalSrc=it.originalSrc||original;it.originalWidth=result.originalWidth;it.originalHeight=result.originalHeight;it.src=result.src;it.w=newW;it.h=newH;it.y=old.y+(old.h-newH*it.scale)/2;it.processed=result.removed;renderAll();saveLocal('Imagen mejorada',true);notice(result.removed?'Fondo eliminado y nitidez mejorada':'Nitidez mejorada; conserva el fondo original')}catch(e){notice('No se pudo procesar la imagen')}finally{button.disabled=false}}
+function restoreSelectedImage(){const it=sel.length===1&&sel[0].type==='image'?sel[0]:null;if(!it?.originalSrc||it.src===it.originalSrc)return;const old=bbox(it);snap();it.src=it.originalSrc;const newH=it.w*(it.originalHeight||it.h)/(it.originalWidth||it.w);it.y=old.y+(old.h-newH*it.scale)/2;it.h=newH;it.processed=false;renderAll();saveLocal('Imagen original restaurada',true);notice('Imagen original restaurada')}
+function pasteFormulaOnBoard(latex){const src=cleanLatexSource(latex);if(!src)return false;if(tiOpen)commitText();snap();const fs=34,w=Math.min(360,W/3),h=70,p=imagePosition(w,h),it={type:'formula',id:uid++,x:p.x,y:p.y,src,latex:src,scale:1,fs,color:(P().bg==='black'||P().bg==='darkgrid')?'#ffffff':'#1d2b4f'};P().items.push(it);sel=[it];setTool('select');renderAll();saveLocal('Fórmula pegada',true);notice('Fórmula insertada. Haz doble clic para editarla.');return true}
+document.getElementById('imageBtn').onclick=()=>document.getElementById('imageFile').click();document.getElementById('imageFile').onchange=e=>insertBoardImages([...e.target.files]);
+document.getElementById('selectionProcess').onclick=processSelectedImage;document.getElementById('selectionRestore').onclick=restoreSelectedImage;
+document.addEventListener('paste',e=>{
+ const images=[...(e.clipboardData?.items||[])].filter(item=>item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
+ if(images.length){e.preventDefault();e.stopPropagation();if(modal.classList.contains('open'))fromPhoto(images[0]);else insertBoardImages(images);return}
+ const target=e.target;if(target===ti||ti.contains(target))return;
+ const latex=formulaFromClipboard(e.clipboardData);
+ if(modal.classList.contains('open')){if(latex){e.preventDefault();e.stopPropagation();fin.value=latex;upd();fstat.textContent='Fórmula reconocida. Revisa la vista previa e insértala.'}return}
+ if(target.closest?.('input,textarea,#historyDialog,[contenteditable="true"]'))return;
+ if(latex){e.preventDefault();e.stopPropagation();pasteFormulaOnBoard(latex);return}
+ const text=e.clipboardData?.getData('text/plain');if(text){e.preventDefault();e.stopPropagation();pasteTextOnBoard(text)}
+},true);fcol.addEventListener('input',upd);
 fin.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))ok();if(e.key==='Escape')close()});
 function close(){modal.classList.remove('open');editingFx=null}
 function ok(){const src=fin.value.trim();if(!src){close();return}snap();
@@ -907,10 +1040,11 @@ function validateState(state){
  for(const page of state.pages){
   if(!['grid','white','lined','black','darkgrid'].includes(page.bg)||!Array.isArray(page.items))throw new Error('Hoja inválida');
   for(const item of page.items){
-   if(!item||!['stroke','shape','text','formula'].includes(item.type)||!Number.isFinite(item.id))throw new Error('Elemento inválido');
+    if(!item||!['stroke','shape','text','formula','image'].includes(item.type)||!Number.isFinite(item.id))throw new Error('Elemento inválido');
    if(item.type==='stroke'&&(!Array.isArray(item.pts)||!item.pts.length||!item.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw new Error('Trazo inválido');
    if(item.type==='shape'&&(!['line','arrow','rect','circle','axes'].includes(item.kind)||!['x1','x2','y1','y2'].every(k=>Number.isFinite(item[k]))))throw new Error('Figura inválida');
    if(['text','formula'].includes(item.type)&&(!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.scale)||item.scale<=0||typeof item[item.type==='text'?'text':'latex']!=='string'))throw new Error('Texto inválido');
+   if(item.type==='image'&&(!['x','y','w','h','scale'].every(k=>Number.isFinite(item[k]))||item.w<=0||item.h<=0||item.scale<=0||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.src)||(item.originalSrc&&!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.originalSrc))))throw new Error('Imagen inválida');
   }
  }
  return state;
