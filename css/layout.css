@@ -1,0 +1,24 @@
+/* Reorganización del espacio: cabecera fina, riel de herramientas compacto y pizarra más grande. */
+:root{--rail:86px;--gap:14px}
+html[data-theme=dark]{--background:oklch(.2 .01 165);--surface:oklch(.26 .012 165);--foreground:oklch(.95 .005 165);--muted:oklch(.72 .01 165);--primary:oklch(.72 .13 165);--primary-soft:oklch(.34 .05 165);--border:oklch(.36 .012 165);--shadow:0 8px 32px #0006}
+html[data-theme=dark] #board{background:var(--surface)}
+.theme-btn,.help-btn{min-width:34px;padding:0 10px}
+#kbdDialog{border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--foreground);padding:22px 26px;width:min(460px,92vw);box-shadow:var(--shadow)}
+#kbdDialog::backdrop{background:#0004}#kbdDialog h3{margin:0 0 12px}
+#kbdDialog dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0 0 16px;font-size:13px}
+#kbdDialog dt{font-weight:600;color:var(--primary)}#kbdDialog dd{margin:0}
+@media(min-width:801px){
+.app-header{height:52px;padding:0 18px}.brand-mark{width:32px!important;height:32px!important}.brand h1{font-size:15px!important}.brand small{display:none}
+.header-actions{gap:6px}.header-actions .btn,.header-actions select{height:32px!important}.header-actions .btn{padding:0 11px}
+.workspace-top{top:58px;left:calc(var(--rail) + 24px);right:var(--gap);height:28px}
+#board{top:92px;left:calc(var(--rail) + 24px);right:var(--gap);bottom:78px}
+#tools{left:var(--gap);top:62px;bottom:14px;width:var(--rail);padding:8px 6px;gap:3px;display:grid;grid-template-columns:1fr 1fr;align-content:start;justify-items:center;overflow-y:auto}#tools>:not(button){grid-column:1/-1}#tools #size{width:90%;margin:4px 0}
+#tools>button{width:36px;height:34px}
+#tools .sep{width:80%;height:1px;margin:3px 0}
+#colors{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;width:100%}
+#pages{left:calc(var(--rail) + 24px);right:var(--gap);bottom:12px;height:54px}
+.page-tab{width:112px!important;height:44px!important}
+#toggle{left:auto;right:calc(var(--gap) + 8px);bottom:84px;z-index:12;opacity:.85}
+body:has(#tools.hide) #board,body:has(#tools.hide) #pages,body:has(#tools.hide) .workspace-top{left:var(--gap)}
+#board,#pages,.workspace-top{transition:left .2s}
+}
