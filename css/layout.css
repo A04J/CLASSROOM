@@ -63,3 +63,6 @@ html[data-theme=dark] .fo canvas{filter:invert(1) hue-rotate(180deg)}
 @media(min-width:801px){#tools [data-t=line],#tools [data-t=arrow],#tools [data-t=circle],#tools [data-t=rect],#tools [data-t=axes],#tools #colors{display:none!important}
 .sheet-heading{margin-right:14px}.pro-tools{margin-right:auto}
 .page-tab{width:152px!important;position:relative}.page-tab small,.page-tab strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px;display:block}.edit-name{position:absolute;right:6px;top:6px}}
+.fit-btn{height:32px;padding:0 12px;margin-right:6px;font-size:12px}
+.shape-props{left:112px;top:100px;width:196px;padding:12px}.shape-props.open{display:block}.sp-colors{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.sp-fill{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.sp-fill button{border:1px solid var(--border);background:var(--surface);color:var(--foreground);border-radius:8px;height:30px;font-size:12px}.sp-fill button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);font-weight:600}

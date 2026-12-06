@@ -192,7 +192,7 @@ function redo(){if(!redoS.length)return;undoS.push(JSON.stringify({pages,cur}));
 /* ================== Render ================== */
 let W,H,dpr,zoom=1;
 function updateZoomControl(){document.getElementById('zoomValue').textContent=Math.round(zoom*100)+'%';document.getElementById('zoomOut').disabled=zoom<=ZOOM_MIN;document.getElementById('zoomIn').disabled=zoom>=ZOOM_MAX}
-function resize(){dpr=window.devicePixelRatio||1;W=SHEET_MIN_WIDTH;H=SHEET_MIN_HEIGHT;sheet.style.width=W+'px';sheet.style.height=H+'px';sheet.style.transform='scale('+zoom+')';viewport.style.width=(W*zoom)+'px';viewport.style.height=(H*zoom)+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);updateZoomControl();draw()}
+function resize(){dpr=window.devicePixelRatio||1;W=window.sheetW||SHEET_MIN_WIDTH;H=SHEET_MIN_HEIGHT;sheet.style.width=W+'px';sheet.style.height=H+'px';sheet.style.transform='scale('+zoom+')';viewport.style.width=(W*zoom)+'px';viewport.style.height=(H*zoom)+'px';const q=Math.min(4,dpr*Math.max(1,zoom));cv.width=Math.round(W*q);cv.height=Math.round(H*q);ctx.setTransform(q,0,0,q,0,0);updateZoomControl();draw()}
 function setZoom(value){const next=Math.round(Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,value))*100)/100;if(next===zoom)return;const cx=(board.scrollLeft+board.clientWidth/2)/zoom,cy=(board.scrollTop+board.clientHeight/2)/zoom;zoom=next;resize();board.scrollLeft=cx*zoom-board.clientWidth/2;board.scrollTop=cy*zoom-board.clientHeight/2}
 function drawBg(c,bg,w,h){
   const dark=bg==='black'||bg==='darkgrid';
@@ -274,7 +274,7 @@ board.addEventListener('pointerdown',e=>{
   board.setPointerCapture(e.pointerId);const [x,y]=pos(e);start=[x,y];drawing=true;
   const pr=e.pressure&&e.pointerType==='pen'?e.pressure*2:1;
   if(tool==='pen'||tool==='hl'){tmp={type:'stroke',id:uid++,pts:[[x,y]],color:tool==='hl'?hlColor:color,size:tool==='hl'?size*4+6:size*pr,hl:tool==='hl'}}
-  else if(SHAPE_KINDS.includes(tool)){tmp={type:'shape',kind:tool,id:uid++,x1:x,y1:y,x2:x,y2:y,color,size}}
+  else if(SHAPE_KINDS.includes(tool)){tmp={type:'shape',kind:tool,id:uid++,x1:x,y1:y,x2:x,y2:y,color,size,fill:window.shapeFill||0}}
   else if(tool==='eraser'){snap();eraseAt(x,y)}
   else if(tool==='area'){areaBox={x,y,w:0,h:0}}
   else if(tool==='text'){drawing=false;openText(x,y)}
