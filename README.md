@@ -18,7 +18,9 @@ pizarra-matematica/
 
 ├── js/
 │   ├── app.js              # Lógica de la pizarra
-│   ├── ui.js               # Tema oscuro, atajos (?) y Ctrl+S
+│   ├── shapes.js           # Catálogo de formas
+│   ├── ui.js               # Tema, atajos, PDF por hojas, cuadros de texto
+│   ├── pro.js              # Paleta, formas, resaltador, nombres, láser, temporizador
 │   └── vendor/             # Librerías de terceros
 │       ├── katex.min.js
 │       ├── html2canvas-pro.min.js
@@ -29,6 +31,14 @@ pizarra-matematica/
 ```
 
 > El orden de los `<link>` y `<script>` en `index.html` importa: no lo cambies.
+
+## Novedades
+
+- Hoja fija tipo A4 horizontal, siempre visible completa (se imprime bien).
+- Texto en cuadros: se acomoda al ancho; arrastra el borde derecho para cambiar su forma.
+- PDF: eliges qué hojas exportar.
+- Historial: guarda cambios y borra solo lo que supera 48 horas.
+- Siempre inicia en modo claro.
 
 ## Ejecutar en local
 

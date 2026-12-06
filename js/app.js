@@ -180,7 +180,7 @@ function normalizePlainText(value){return String(value??'').replace(/\r\n?/g,'\n
 /* ================== Estado ================== */
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),layer=document.getElementById('layer'),board=document.getElementById('board'),sheet=document.getElementById('sheet'),viewport=document.getElementById('viewport'),selectionActions=document.getElementById('selectionActions');
 let pages=[{bg:'grid',items:[]}],cur=0,tool='pen',color='#1d2b4f',size=3,fontFamily='Arial, sans-serif',textColor='#1d2b4f',textBold=false;
-const SHEET_MIN_WIDTH=1800,SHEET_MIN_HEIGHT=1200,ZOOM_MIN=.5,ZOOM_MAX=2,ZOOM_STEP=.1;
+const SHEET_MIN_WIDTH=1400,SHEET_MIN_HEIGHT=990,ZOOM_MIN=.3,ZOOM_MAX=2,ZOOM_STEP=.1;
 let undoS=[],redoS=[],sel=[],uid=1;
 const COLORS=['#1d2b4f','#d6303c','#2f6fde','#1f9d55','#e08a00','#8a3ffc','#ffffff'];
 const P=()=>pages[cur];
@@ -192,7 +192,7 @@ function redo(){if(!redoS.length)return;undoS.push(JSON.stringify({pages,cur}));
 /* ================== Render ================== */
 let W,H,dpr,zoom=1;
 function updateZoomControl(){document.getElementById('zoomValue').textContent=Math.round(zoom*100)+'%';document.getElementById('zoomOut').disabled=zoom<=ZOOM_MIN;document.getElementById('zoomIn').disabled=zoom>=ZOOM_MAX}
-function resize(){dpr=window.devicePixelRatio||1;W=Math.max(board.clientWidth,SHEET_MIN_WIDTH);H=Math.max(board.clientHeight,SHEET_MIN_HEIGHT);sheet.style.width=W+'px';sheet.style.height=H+'px';sheet.style.transform='scale('+zoom+')';viewport.style.width=(W*zoom)+'px';viewport.style.height=(H*zoom)+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);updateZoomControl();draw()}
+function resize(){dpr=window.devicePixelRatio||1;W=SHEET_MIN_WIDTH;H=SHEET_MIN_HEIGHT;sheet.style.width=W+'px';sheet.style.height=H+'px';sheet.style.transform='scale('+zoom+')';viewport.style.width=(W*zoom)+'px';viewport.style.height=(H*zoom)+'px';cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);updateZoomControl();draw()}
 function setZoom(value){const next=Math.round(Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,value))*100)/100;if(next===zoom)return;const cx=(board.scrollLeft+board.clientWidth/2)/zoom,cy=(board.scrollTop+board.clientHeight/2)/zoom;zoom=next;resize();board.scrollLeft=cx*zoom-board.clientWidth/2;board.scrollTop=cy*zoom-board.clientHeight/2}
 function drawBg(c,bg,w,h){
   const dark=bg==='black'||bg==='darkgrid';
@@ -212,6 +212,7 @@ function drawItem(c,it){
   else if(it.type==='shape'){const {x1,y1,x2,y2}=it;c.beginPath();
     if(it.kind==='line'||it.kind==='arrow'){c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
       if(it.kind==='arrow'){const a=Math.atan2(y2-y1,x2-x1),L=10+it.size*3;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-L*Math.cos(a-.4),y2-L*Math.sin(a-.4));c.moveTo(x2,y2);c.lineTo(x2-L*Math.cos(a+.4),y2-L*Math.sin(a+.4));c.stroke()}}
+    else if(SHAPE_PATHS[it.kind]){SHAPE_PATHS[it.kind](c,Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1),it)}
     else if(it.kind==='rect'){c.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1))}
     else if(it.kind==='circle'){c.ellipse((x1+x2)/2,(y1+y2)/2,Math.abs(x2-x1)/2,Math.abs(y2-y1)/2,0,0,Math.PI*2);c.stroke()}
     else if(it.kind==='axes'){const l=Math.min(x1,x2),r=Math.max(x1,x2),t=Math.min(y1,y2),b=Math.max(y1,y2),cx=(l+r)/2,cy=(t+b)/2;
@@ -272,8 +273,8 @@ board.addEventListener('pointerdown',e=>{
   if(tiOpen){commitText();return}
   board.setPointerCapture(e.pointerId);const [x,y]=pos(e);start=[x,y];drawing=true;
   const pr=e.pressure&&e.pointerType==='pen'?e.pressure*2:1;
-  if(tool==='pen'||tool==='hl'){tmp={type:'stroke',id:uid++,pts:[[x,y]],color,size:tool==='hl'?size*4+6:size*pr,hl:tool==='hl'}}
-  else if(['line','arrow','rect','circle','axes'].includes(tool)){tmp={type:'shape',kind:tool,id:uid++,x1:x,y1:y,x2:x,y2:y,color,size}}
+  if(tool==='pen'||tool==='hl'){tmp={type:'stroke',id:uid++,pts:[[x,y]],color:tool==='hl'?hlColor:color,size:tool==='hl'?size*4+6:size*pr,hl:tool==='hl'}}
+  else if(SHAPE_KINDS.includes(tool)){tmp={type:'shape',kind:tool,id:uid++,x1:x,y1:y,x2:x,y2:y,color,size}}
   else if(tool==='eraser'){snap();eraseAt(x,y)}
   else if(tool==='area'){areaBox={x,y,w:0,h:0}}
   else if(tool==='text'){drawing=false;openText(x,y)}
@@ -287,7 +288,7 @@ board.addEventListener('pointerdown',e=>{
 board.addEventListener('pointermove',e=>{
   if(!drawing)return;const [x,y]=pos(e);
   if(tmp&&tmp.type==='stroke'){const ev=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const c of ev){const [cx,cy]=pos(c);tmp.pts.push([cx,cy])}draw()}
-  else if(tmp&&tmp.type==='shape'){tmp.x2=x;tmp.y2=y;if(e.shiftKey&&(tool==='circle'||tool==='rect')){const d=Math.max(Math.abs(x-tmp.x1),Math.abs(y-tmp.y1));tmp.x2=tmp.x1+Math.sign(x-tmp.x1||1)*d;tmp.y2=tmp.y1+Math.sign(y-tmp.y1||1)*d}draw()}
+  else if(tmp&&tmp.type==='shape'){tmp.x2=x;tmp.y2=y;if(e.shiftKey&&tool!=='line'&&tool!=='arrow'&&tool!=='darrow'&&tool!=='axes'){const d=Math.max(Math.abs(x-tmp.x1),Math.abs(y-tmp.y1));tmp.x2=tmp.x1+Math.sign(x-tmp.x1||1)*d;tmp.y2=tmp.y1+Math.sign(y-tmp.y1||1)*d}draw()}
   else if(tool==='eraser')eraseAt(x,y);
   else if(areaBox||marq){const b={x:Math.min(start[0],x),y:Math.min(start[1],y),w:Math.abs(x-start[0]),h:Math.abs(y-start[1])};if(areaBox)areaBox=b;else marq=b;draw()}
   else if(drag){if(drag.mode==='move'){const dx=x-drag.lx,dy=y-drag.ly;drag.lx=x;drag.ly=y;sel.forEach(it=>move(it,dx,dy))}
@@ -300,7 +301,7 @@ function up(){
   if(areaBox){if(areaBox.w>2){snap();const b=areaBox;P().items=P().items.filter(it=>!inter(bbox(it),b));renderLayer()}areaBox=null}
   if(marq){sel=P().items.filter(it=>inter(bbox(it),marq));marq=null}
   drag=null;draw();updPg()}
-board.addEventListener('pointerup',up);board.addEventListener('pointercancel',up);
+board.addEventListener('pointerup',()=>up());board.addEventListener('pointercancel',()=>up());
 function eraseAt(x,y){const n=P().items.length;P().items=P().items.filter(it=>!hit(it,x,y,8));if(P().items.length!==n){renderLayer();draw()}}
 board.addEventListener('dblclick',e=>{const [x,y]=pos(e);const items=P().items;
   for(let k=items.length-1;k>=0;k--){const it=items[k];if((it.type==='formula'||it.type==='text')&&hit(it,x,y)){if(it.type==='formula')openFx(it);else{editingText=it;openText(it.x,it.y,it.text)}return}}});
@@ -452,11 +453,11 @@ document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{snap();P().bg=b
 function updBg(){document.querySelectorAll('[data-bg]').forEach(b=>b.classList.toggle('on',b.dataset.bg===P().bg))}
 function updPg(){
  document.getElementById('pg').textContent=(cur+1)+' / '+pages.length;updBg();
- document.getElementById('sheetTitle').textContent='Hoja '+String(cur+1).padStart(2,'0');
+ document.getElementById('sheetTitle').textContent=P().name||'Hoja '+String(cur+1).padStart(2,'0');
  document.getElementById('itemCount').textContent=P().items.length+' elementos';
  document.getElementById('prevP').disabled=cur===0;document.getElementById('nextP').disabled=cur===pages.length-1;
  const list=document.getElementById('pageList');list.innerHTML='';
- pages.forEach((p,i)=>{const b=document.createElement('button');b.className='page-tab'+(i===cur?' on':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(i===cur));b.title='Abrir hoja '+(i+1);b.innerHTML='<span class="mini-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span><strong>Hoja '+String(i+1).padStart(2,'0')+'</strong><small>'+p.items.length+' elementos</small></span>';b.onclick=()=>{if(tiOpen)commitText();cur=i;sel=[];board.scrollTop=0;renderAll()};list.appendChild(b)});
+ pages.forEach((p,i)=>{const b=document.createElement('button');b.className='page-tab'+(i===cur?' on':'');b.setAttribute('role','tab');b.setAttribute('aria-selected',String(i===cur));b.title='Abrir hoja '+(i+1);b.innerHTML='<span class="mini-sheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span><span><strong>Hoja '+String(i+1).padStart(2,'0')+'</strong><small>'+p.items.length+' elementos</small></span>';b.querySelector('strong').textContent=p.name||'Hoja '+String(i+1).padStart(2,'0');b.onclick=()=>{if(tiOpen)commitText();cur=i;sel=[];board.scrollTop=0;renderAll()};list.appendChild(b)});
 }
 /* PAGE_MODEL_START */
 function duplicatePageData(page,nextId){const copy=JSON.parse(JSON.stringify(page));copy.items.forEach(item=>item.id=nextId());return copy}
@@ -505,7 +506,7 @@ document.getElementById('cancelExport').onclick=()=>{if(!exporting)exportDialog.
 exportDialog.addEventListener('cancel',e=>{if(exporting)e.preventDefault()});
 async function pageImage(idx){const keepCur=cur,keepSel=sel;try{cur=idx;sel=[];renderAll();await document.fonts.ready;return await html2canvas(sheet,{backgroundColor:null,scale:2,logging:false,width:W,height:H,onclone:doc=>{const el=doc.getElementById('sheet');el.style.borderRadius='0';el.style.boxShadow='none';el.style.transform='none'}})}finally{cur=keepCur;sel=keepSel;renderAll()}}
 async function exportPages(type){if(exporting)return;if(tiOpen)commitText();up();exporting=true;readyFile=null;readyButton.style.display='none';document.getElementById('cancelExport').disabled=true;document.getElementById('exportTitle').textContent=type==='png'?'Exportar hoja en PNG':'Exportar cuaderno en PDF';exportDialog.showModal();const startPage=cur;
- try{let blob,name;if(type==='png'){exportStatus.textContent='Preparando hoja '+(cur+1)+'…';const c=await pageImage(cur);blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('No se pudo crear la imagen')),'image/png'));name='pizarra-hoja-'+(startPage+1)+'.png'}else{const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:W>H?'landscape':'portrait',unit:'px',format:[W,H],hotfixes:['px_scaling'],compress:true});for(let i=0;i<pages.length;i++){exportStatus.textContent='Preparando hoja '+(i+1)+' de '+pages.length+'…';const c=await pageImage(i);if(i>0)pdf.addPage([W,H],W>H?'landscape':'portrait');pdf.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H)}blob=pdf.output('blob');name='pizarra-cuaderno.pdf'}readyFile={blob,name};readyButton.style.display='inline-flex';exportStatus.textContent=type==='png'?'Tu hoja está lista.':pages.length+' hojas listas en un solo PDF.';if(!matchMedia('(pointer:coarse)').matches)downloadBlob(blob,name);
+ try{let blob,name;const list=(type==='pdf'&&window.__pdfPages&&window.__pdfPages.length)?window.__pdfPages:pages.map((_,k)=>k);window.__pdfPages=null;if(type==='png'){exportStatus.textContent='Preparando hoja '+(cur+1)+'…';const c=await pageImage(cur);blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('No se pudo crear la imagen')),'image/png'));name='pizarra-hoja-'+(startPage+1)+'.png'}else{const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:W>H?'landscape':'portrait',unit:'px',format:[W,H],hotfixes:['px_scaling'],compress:true});for(let n=0;n<list.length;n++){const i=list[n];exportStatus.textContent='Preparando hoja '+(i+1)+' ('+(n+1)+' de '+list.length+')…';const c=await pageImage(i);if(n>0)pdf.addPage([W,H],W>H?'landscape':'portrait');pdf.addImage(c.toDataURL('image/png'),'PNG',0,0,W,H)}blob=pdf.output('blob');name='pizarra-cuaderno.pdf'}readyFile={blob,name};readyButton.style.display='inline-flex';exportStatus.textContent=type==='png'?'Tu hoja está lista.':list.length+(list.length===1?' hoja lista':' hojas listas')+' en un solo PDF.';if(!matchMedia('(pointer:coarse)').matches)downloadBlob(blob,name);
  }catch(e){exportStatus.textContent='No se pudo exportar. Inténtalo nuevamente.';console.error(e)}finally{exporting=false;document.getElementById('cancelExport').disabled=false}}
 document.getElementById('png').onclick=()=>exportPages('png');document.getElementById('pdf').onclick=()=>exportPages('pdf');
 
@@ -521,7 +522,7 @@ function validateState(state){
   for(const item of page.items){
     if(!item||!['stroke','shape','text','formula','image'].includes(item.type)||!Number.isFinite(item.id))throw new Error('Elemento inválido');
    if(item.type==='stroke'&&(!Array.isArray(item.pts)||!item.pts.length||!item.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw new Error('Trazo inválido');
-   if(item.type==='shape'&&(!['line','arrow','rect','circle','axes'].includes(item.kind)||!['x1','x2','y1','y2'].every(k=>Number.isFinite(item[k]))))throw new Error('Figura inválida');
+   if(item.type==='shape'&&(!SHAPE_KINDS.includes(item.kind)||!['x1','x2','y1','y2'].every(k=>Number.isFinite(item[k]))))throw new Error('Figura inválida');
    if(['text','formula'].includes(item.type)&&(!Number.isFinite(item.x)||!Number.isFinite(item.y)||!Number.isFinite(item.scale)||item.scale<=0||typeof item[item.type==='text'?'text':'latex']!=='string'))throw new Error('Texto inválido');
    if(item.type==='image'&&(!['x','y','w','h','scale'].every(k=>Number.isFinite(item[k]))||item.w<=0||item.h<=0||item.scale<=0||!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.src)||(item.originalSrc&&!/^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.originalSrc))))throw new Error('Imagen inválida');
   }
@@ -541,7 +542,8 @@ function mergeHistory(existing,incoming){const ids=new Set(existing.map(e=>e.id)
 /* HISTORY_MODEL_END */
 const historyDialog=document.getElementById('historyDialog'),saveStatus=document.getElementById('saveStatus');
 let lastContent='',historyReady=false,historyBlocked=false,lastPointerSave=0;
-function readHistory(){const raw=localStorage.getItem(HISTORY_KEY);return raw?validateHistory(JSON.parse(raw)):{version:1,entries:[]}}
+const HISTORY_TTL=48*36e5;
+function readHistory(){const raw=localStorage.getItem(HISTORY_KEY);const d=raw?validateHistory(JSON.parse(raw)):{version:1,entries:[]};const lim=Date.now()-HISTORY_TTL;d.entries=d.entries.filter(e=>Date.parse(e.at)>=lim);return d}
 function captureState(){
  const savedPages=JSON.parse(JSON.stringify(pages));
  if(tmp&&drawing)savedPages[cur].items.push(JSON.parse(JSON.stringify(tmp)));
@@ -554,8 +556,11 @@ function saveLocal(label='Guardado automático',force=false){
  try{
   const state=captureState(),content=JSON.stringify({pages:state.pages,textDraft:state.textDraft,formulaDraft:state.formulaDraft,zoom:state.zoom,fontFamily:state.fontFamily,textColor:state.textColor,textBold:state.textBold});
   if(!force&&content===lastContent)return true;
-  const data=readHistory();data.entries.push(historyEntry(state,label));
-  localStorage.setItem(HISTORY_KEY,JSON.stringify(data));lastContent=content;
+  const data=readHistory(),last=data.entries[data.entries.length-1];
+  if(label==='Guardado automático'&&last&&last.label===label&&Date.now()-Date.parse(last.at)<45000)data.entries.pop();
+  data.entries.push(historyEntry(state,label));while(data.entries.length>150)data.entries.shift();
+  for(;;){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(data));break}catch(q){if(data.entries.length<=1)throw q;data.entries.shift()}}
+  lastContent=content;
   saveStatus.classList.remove('error');saveStatus.textContent='Guardado · '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
   if(historyDialog.open)renderHistory();return true;
  }catch(error){saveStatus.classList.add('error');saveStatus.textContent='No se pudo guardar';document.getElementById('historyMessage').textContent='No se pudo guardar: revisa el espacio o los permisos del navegador y descarga una copia de seguridad.';return false}
