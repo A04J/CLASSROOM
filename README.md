@@ -1,64 +1,29 @@
-# Pizarra Matemática
+# Welcome to your Lovable project
 
-Pizarra digital para escribir y dibujar matemáticas: lápiz, resaltador, formas, plano cartesiano, fórmulas (editor MathQuill + render KaTeX), imágenes de ecuaciones, varias hojas, historial con copias de seguridad y exportación a PNG/PDF.
+This project was built with [Lovable](https://lovable.dev).
 
-Es una aplicación 100 % estática (HTML + CSS + JavaScript). No necesita compilar nada.
+## Build with Lovable
 
-## Estructura
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
 
-```
-pizarra-matematica/
-├── index.html              # Estructura de la página
-├── css/
-│   ├── katex.css           # Estilos de KaTeX
-│   ├── base.css            # Estilos principales de la app
-│   ├── mathquill.css       # Estilos de MathQuill + editor de fórmulas
-│   ├── components.css      # Estilos extra (texto, zoom, historial, imágenes)
-│   └── layout.css          # Distribución del espacio + tema oscuro
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
-├── js/
-│   ├── app.js              # Lógica de la pizarra
-│   ├── shapes.js           # Catálogo de formas
-│   ├── ui.js               # Tema, atajos, PDF por hojas, cuadros de texto
-│   ├── pro.js              # Paleta, formas, resaltador, nombres, láser, temporizador
-│   └── vendor/             # Librerías de terceros
-│       ├── katex.min.js
-│       ├── html2canvas-pro.min.js
-│       ├── jspdf.umd.min.js
-│       ├── jquery.min.js
-│       └── mathquill.min.js
-└── fonts/                  # Fuentes KaTeX y Symbola (.woff2)
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
 ```
 
-> El orden de los `<link>` y `<script>` en `index.html` importa: no lo cambies.
+## Built with
 
-## Novedades
-
-- Hoja fija tipo A4 horizontal, siempre visible completa (se imprime bien).
-- Texto en cuadros: se acomoda al ancho; arrastra el borde derecho para cambiar su forma.
-- PDF: eliges qué hojas exportar.
-- Historial: guarda cambios y borra solo lo que supera 48 horas.
-- Siempre inicia en modo claro.
-
-## Ejecutar en local
-
-Abre `index.html` directamente, o mejor con un servidor local:
-
-```bash
-python3 -m http.server 8000
-# luego visita http://localhost:8000
-```
-
-## Publicar en GitHub Pages
-
-1. Sube el contenido de esta carpeta a un repositorio.
-2. En **Settings → Pages**, elige la rama `main` y la carpeta `/ (root)`.
-3. La pizarra quedará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
-
-## Nota sobre "Foto de una fórmula"
-
-Esa función llama a un endpoint `/api/foto-latex` que necesita un servidor propio. En GitHub Pages (solo estático) o abriendo el archivo con `file://` no estará disponible y la app mostrará un aviso; todo lo demás funciona igual.
-
-## Librerías de terceros
-
-KaTeX (MIT), html2canvas-pro (MIT), jsPDF (MIT), jQuery (MIT), MathQuill (MPL 2.0), fuente Symbola.
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS
