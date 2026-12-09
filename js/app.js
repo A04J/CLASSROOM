@@ -282,7 +282,7 @@ board.addEventListener('pointerdown',e=>{
     if(sel.length){const b=selBox();if(Math.abs(x-(b.x+b.w))<12&&Math.abs(y-(b.y+b.h))<12){snap();drag={mode:"resize",ox:b.x,oy:b.y,w0:b.w,h0:b.h,last:1};return}
       if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){snap();drag={mode:'move',lx:x,ly:y};return}}
     const items=P().items;let h=null;for(let k=items.length-1;k>=0;k--)if(hit(items[k],x,y)){h=items[k];break}
-    if(h){sel=e.shiftKey?[...sel,h]:[h];snap();drag={mode:'move',lx:x,ly:y};draw()}
+    if(h){sel=e.shiftKey?[...sel,h]:[h];if(h.groupId){const groupItems=items.filter(it=>it.groupId===h.groupId);sel=Array.from(new Set([...sel,...groupItems]))}snap();drag={mode:'move',lx:x,ly:y};draw()}
     else{sel=[];marq={x,y,w:0,h:0};draw()}}
 });
 board.addEventListener('pointermove',e=>{
@@ -472,7 +472,7 @@ document.getElementById('newP').onclick=()=>{if(tiOpen)commitText();snap();pages
 document.getElementById('delP').onclick=()=>{if(!confirm(pages.length===1?'¿Vaciar la última hoja?':'¿Eliminar esta hoja?'))return;if(tiOpen)commitText();snap();const result=removePageData(pages,cur);pages=result.pages;cur=result.cur;sel=[];renderAll();notice('Hoja eliminada')};
 document.getElementById('undo').onclick=undo;document.getElementById('redo').onclick=redo;
 function delSel(){if(!sel.length)return;snap();P().items=P().items.filter(i=>!sel.includes(i));sel=[];renderAll()}
-function dupSel(){if(!sel.length)return;snap();const c=sel.map(i=>{const n=JSON.parse(JSON.stringify(i));n.id=uid++;move(n,20,20);return n});P().items.push(...c);sel=c;renderAll()}
+function dupSel(){if(!sel.length)return;snap();const groupMap=new Map();const c=sel.map(i=>{const n=JSON.parse(JSON.stringify(i));n.id=uid++;if(n.groupId){if(!groupMap.has(n.groupId))groupMap.set(n.groupId,'grupo-'+Date.now()+'-'+n.id);n.groupId=groupMap.get(n.groupId)}move(n,20,20);return n});P().items.push(...c);sel=c;renderAll()}
 document.getElementById('del').onclick=delSel;document.getElementById('dup').onclick=dupSel;
 selectionActions.addEventListener('pointerdown',e=>e.stopPropagation());document.getElementById('selectionDuplicate').onclick=dupSel;document.getElementById('selectionDelete').onclick=delSel;
 document.getElementById('clear').onclick=()=>{if(!P().items.length)return;snap();P().items=[];sel=[];renderAll()};
