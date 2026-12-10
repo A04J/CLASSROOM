@@ -41,8 +41,10 @@
   });
 
   // ink-on ejecuta CoMER con ONNX Runtime Web (WASM) dentro del navegador.
-  // Los modelos se descargan desde la publicación pública de ink-on y se cachean por el navegador.
-  const MODEL_BASE='https://github.com/kimseungdae/ink-on/releases/download/v0.1.0/';
+  // Los modelos se sirven desde el mismo origen de GitHub Pages para evitar
+  // la redirección 302 de GitHub Releases y los bloqueos CORS.
+  // Respeta también el subdirectorio del repositorio (p. ej. /CLASSROOM/).
+  const MODEL_BASE=new URL('models/comer/',document.baseURI).href;
   const MODEL_ENCODER=MODEL_BASE+'encoder_int8.onnx';
   const MODEL_DECODER=MODEL_BASE+'decoder_int8.onnx';
   const MODEL_VOCAB=MODEL_BASE+'vocab.json';

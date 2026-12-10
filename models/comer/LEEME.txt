@@ -1,0 +1,8 @@
+MODELOS INCLUIDOS EN ESTE ZIP
+
+Esta carpeta ya contiene los archivos necesarios para el reconocimiento matemático:
+  encoder_int8.onnx
+  decoder_int8.onnx
+  vocab.json
+
+La aplicación los carga desde el mismo origen de GitHub Pages para evitar la redirección 302/CORS de GitHub Releases.
