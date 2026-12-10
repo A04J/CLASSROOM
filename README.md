@@ -1,87 +1,32 @@
-# Pizarra Matemática
+# CLASSROOM — Pizarra matemática
 
-Pizarra digital para escritura y dibujo matemático: lápiz, resaltador, formas, plano cartesiano, editor de fórmulas (MathQuill + KaTeX), imágenes, varias hojas, historial, exportación PNG/PDF y nuevas herramientas para agrupar elementos y reconocer escritura matemática.
+Aplicación estática para GitHub Pages. Cada persona que abra el enlace utiliza su propia pizarra en su propio navegador; no hay cuentas ni sincronización entre usuarios.
 
-La aplicación principal sigue siendo estática (HTML + CSS + JavaScript). Las funciones existentes siguen funcionando sin servidor. El reconocimiento con Mathpix necesita un backend pequeño para proteger las credenciales.
+## Reconocimiento matemático gratuito
 
-## Novedades de esta versión
+La acción **Σ Reconocer escritura matemática** usa `ink-on` / CoMER con ONNX Runtime Web para procesar los trazos en el navegador. No utiliza Mathpix, claves API ni un backend propio. La primera vez cada dispositivo descarga el motor y los modelos (aprox. 7,2 MB) desde la publicación pública de `ink-on`; después el navegador puede conservar recursos en caché. Se necesita conexión para la primera descarga.
 
-- **Agrupar selección:** selecciona dos o más elementos y pulsa `G` en la barra flotante. Al seleccionar un miembro del grupo, se seleccionará y moverá el grupo completo.
-- **Desagrupar:** selecciona un elemento del grupo y pulsa `U`.
-- **Reconocimiento matemático:** selecciona uno o varios trazos manuscritos y pulsa `Σ`. La pizarra envía una imagen recortada de esos trazos a tu backend (Mathpix v3/text, OCR matemático) y recibe LaTeX para insertarlo como una fórmula editable.
-- **Configuración de IA:** botón “IA matemática” en la cabecera para guardar la URL del backend en este navegador.
-- **Conserva el manuscrito:** la fórmula reconocida se inserta junto a la escritura original para que puedas comprobarla. Puedes borrar el manuscrito manualmente después de verificar el resultado.
-- La versión `pizarra-matematica-mejorada.html` también incluye las funciones nuevas.
+- Motor: https://github.com/kimseungdae/ink-on
+- Publicación del modelo: https://github.com/kimseungdae/ink-on/releases/tag/v0.1.0
+- Licencia del motor: Apache-2.0. Los pesos CoMER se distribuyen en la publicación indicada; revisa el aviso y las condiciones de sus autores antes de redistribuirlos comercialmente.
 
-## Ejecutar la pizarra
-
-Abre `index.html` directamente o, preferiblemente, utiliza un servidor local:
-
-```bash
-python3 -m http.server 8000
-# Visita http://localhost:8000
-```
+**Importante:** GitHub Pages solo aloja la aplicación. El reconocimiento se ejecuta localmente en cada dispositivo, así que las seis personas pueden usar el mismo enlace sin compartir recursos de cálculo. El rendimiento depende del navegador y del equipo. Se recomienda Chrome o Edge actualizado.
 
 ## Publicar en GitHub Pages
 
-1. Sube el contenido de esta carpeta a un repositorio.
-2. En **Settings → Pages**, elige la rama `main` y la carpeta `/ (root)`.
-3. La pizarra quedará en `https://TU-USUARIO.github.io/NOMBRE-DEL-REPO/`.
+1. Descomprime el ZIP.
+2. Sube el contenido de `CLASSROOM-main` a la raíz del repositorio (mantén `index.html`, `css/`, `js/` y `fonts/`).
+3. Espera a que GitHub Pages termine el despliegue.
+4. Abre la web, dibuja una expresión matemática, activa **Seleccionar**, marca los trazos y pulsa **Σ**.
+5. La primera carga del motor puede tardar más por la descarga de modelos.
 
-No necesitas comprar un dominio. GitHub Pages seguirá alojando el frontend.
+## Uso
 
-## Activar el reconocimiento de escritura matemática
+- Herramienta Seleccionar: marca trazos; usa Shift o selección por marco para varias partes de una expresión.
+- **G**: agrupa dos o más elementos.
+- **U**: desagrupa los elementos seleccionados.
+- **Σ**: reconoce los trazos seleccionados y añade una fórmula digital LaTeX. El manuscrito original se conserva para que puedas compararlo y corregirlo.
 
-La agrupación funciona localmente y no requiere IA. Para el reconocimiento automático se necesita conectar un backend. Se incluye una plantilla para Cloudflare Workers.
+## Privacidad y límites
 
-### 1. Crear el Worker
-
-1. Crea una cuenta gratuita en [Cloudflare](https://dash.cloudflare.com/).
-2. Entra a **Workers & Pages** y crea un Worker.
-3. Copia el contenido de `backend/cloudflare-worker.js` en el editor del Worker y despliega.
-4. En **Settings → Variables and Secrets**, agrega:
-   - `MATHPIX_APP_ID`
-   - `MATHPIX_APP_KEY`
-   - Opcional: `ALLOWED_ORIGIN`, por ejemplo `https://TU-USUARIO.github.io`
-5. Obtén una credencial de API en [Mathpix](https://mathpix.com/).
-
-### 2. Configurar la pizarra
-
-1. Abre tu pizarra publicada.
-2. Pulsa **IA matemática**.
-3. Pega la URL `https://...workers.dev` de tu Worker.
-4. Selecciona uno o varios trazos manuscritos con la herramienta de selección.
-5. Pulsa `Σ` en la barra flotante.
-6. Revisa la fórmula LaTeX que se inserta en la pizarra.
-
-La clave de Mathpix se configura únicamente como secreto del Worker. **No la escribas en `index.html`, `advanced.js`, ni en ningún archivo público del repositorio.**
-
-## Limitaciones importantes
-
-- El reconocimiento está preparado para imágenes de trazos seleccionados. En esta primera integración no convierte automáticamente toda la hoja ni reconoce cada trazo en tiempo real.
-- Para obtener mejores resultados, selecciona una sola expresión matemática y evita mezclarla con dibujos u otras fórmulas.
-- El resultado debe revisarse: los reconocedores pueden confundir símbolos manuscritos similares.
-- La agrupación es una agrupación lógica de objetos. Se guarda con los datos de la pizarra y funciona con selección, movimiento, duplicación y deshacer/rehacer.
-- El endpoint de Mathpix puede tener costos y límites según el plan de la cuenta. Consulta las condiciones vigentes antes de utilizarlo ampliamente.
-- La plantilla del Worker permite CORS abierto por defecto para facilitar la primera prueba. Para publicar, configura `ALLOWED_ORIGIN` con el origen exacto de tu GitHub Pages.
-
-## Estructura relevante
-
-```text
-CLASSROOM-main/
-├── index.html
-├── pizarra-matematica-mejorada.html
-├── css/
-├── js/
-│   ├── app.js
-│   ├── ui.js
-│   ├── pro.js
-│   ├── shapes.js
-│   └── advanced.js
-└── backend/
-    └── cloudflare-worker.js
-```
-
-## Nota sobre funciones anteriores
-
-La función preexistente “Foto de una fórmula” puede requerir su propio endpoint. Esta nueva integración utiliza el endpoint `/math-ocr` del Worker incluido y no sustituye automáticamente la función anterior.
+Los trazos se procesan en el dispositivo; no se envían a un servidor de OCR. La descarga inicial del modelo se realiza desde GitHub/esm.sh. La precisión puede variar con la caligrafía, símbolos y expresiones extensas. El resultado debe revisarse antes de usarlo en cálculos o trabajos académicos.

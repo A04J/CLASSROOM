@@ -822,18 +822,18 @@ const htmlDownload=document.getElementById('htmlDownload');htmlDownload.addEvent
 window.addEventListener('resize',resize);
 document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 resize();renderAll();setTool('pen');
-/* Funciones avanzadas: grupos de objetos y reconocimiento matemático mediante un backend seguro. */
+/* Funciones avanzadas: agrupación y reconocimiento matemático local en el navegador.
+   Motor CoMER/ONNX del proyecto ink-on (Apache-2.0). No usa Mathpix ni backend propio. */
 (function(){
   'use strict';
   const actions=document.getElementById('selectionActions');
-  const endpointKey='pizarra-matematica-ocr-endpoint-v1';
   const makeButton=(id,label,title)=>{
     const b=document.createElement('button');b.type='button';b.id=id;b.className='advanced-action';
     b.textContent=label;b.title=title;b.setAttribute('aria-label',title);return b;
   };
   const groupBtn=makeButton('selectionGroup','G','Agrupar selección');
   const ungroupBtn=makeButton('selectionUngroup','U','Desagrupar selección');
-  const ocrBtn=makeButton('selectionOcr','Σ','Reconocer escritura matemática');
+  const ocrBtn=makeButton('selectionOcr','Σ','Reconocer escritura matemática en este dispositivo');
   actions.insertBefore(groupBtn,document.getElementById('selectionDuplicate'));
   actions.insertBefore(ungroupBtn,document.getElementById('selectionDuplicate'));
   actions.insertBefore(ocrBtn,document.getElementById('selectionDuplicate'));
@@ -860,82 +860,74 @@ resize();renderAll();setTool('pen');
   ungroupBtn.addEventListener('click',function(){
     const ids=new Set(sel.map(it=>it.groupId).filter(Boolean));
     if(!ids.size)return;
-    snap();
-    P().items.forEach(it=>{if(ids.has(it.groupId))delete it.groupId});
+    snap();P().items.forEach(it=>{if(ids.has(it.groupId))delete it.groupId});
     renderAll();notice('Grupo desagrupado.');
   });
 
-  function endpoint(){
-    try{return localStorage.getItem(endpointKey)||''}catch(e){return ''}
-  }
-  function settingsDialog(){
-    let dlg=document.getElementById('ocrSettingsDialog');
-    if(!dlg){
-      dlg=document.createElement('dialog');dlg.id='ocrSettingsDialog';dlg.className='ocr-dialog';
-      dlg.innerHTML='<form method="dialog" class="ocr-card"><h3>Reconocimiento matemático</h3><p>Introduce la dirección HTTPS de tu backend Cloudflare Worker. La clave de Mathpix debe guardarse como secreto en Cloudflare, nunca aquí.</p><label for="ocrEndpoint">URL del Worker</label><input id="ocrEndpoint" type="url" placeholder="https://mi-api.nombre.workers.dev" autocomplete="url"><div class="ocr-help">El proyecto incluye la plantilla <code>backend/cloudflare-worker.js</code>. Después de desplegarla, pega aquí su URL.</div><div class="ocr-buttons"><button class="btn" value="cancel">Cancelar</button><button class="btn pri" id="ocrSave" value="save">Guardar dirección</button></div></form>';
-      document.body.appendChild(dlg);
-      dlg.addEventListener('close',function(){
-        if(dlg.returnValue==='save'){
-          const value=document.getElementById('ocrEndpoint').value.trim().replace(/\/+$/,'');
-          if(value&&!/^https:\/\/[^/]+/i.test(value)){notice('La dirección debe comenzar con https://');return}
-          try{localStorage.setItem(endpointKey,value)}catch(e){}
-          notice(value?'Dirección del reconocimiento guardada.':'Dirección borrada.');
-        }
-      });
-    }
-    document.getElementById('ocrEndpoint').value=endpoint();
-    dlg.showModal();
-  }
-  const configBtn=document.createElement('button');
-  configBtn.type='button';configBtn.className='btn';configBtn.id='ocrConfigBtn';
-  configBtn.textContent='IA matemática';configBtn.title='Configurar reconocimiento de escritura matemática';
-  document.querySelector('.header-actions').insertBefore(configBtn,document.getElementById('historyButton'));
-  configBtn.addEventListener('click',settingsDialog);
+  // ink-on ejecuta CoMER con ONNX Runtime Web (WASM) dentro del navegador.
+  // Los modelos se descargan desde la publicación pública de ink-on y se cachean por el navegador.
+  const MODEL_BASE='https://github.com/kimseungdae/ink-on/releases/download/v0.1.0/';
+  const MODEL_ENCODER=MODEL_BASE+'encoder_int8.onnx';
+  const MODEL_DECODER=MODEL_BASE+'decoder_int8.onnx';
+  const MODEL_VOCAB=MODEL_BASE+'vocab.json';
+  let enginePromise=null;
 
-  function cropSelectedInk(){
-    const ink=sel.filter(it=>it.type==='stroke');
-    if(!ink.length)throw new Error('Selecciona primero uno o varios trazos manuscritos.');
-    const bounds=ink.map(bbox);
-    const left=Math.max(0,Math.floor(Math.min(...bounds.map(b=>b.x))-24));
-    const top=Math.max(0,Math.floor(Math.min(...bounds.map(b=>b.y))-24));
-    const right=Math.min(W,Math.ceil(Math.max(...bounds.map(b=>b.x+b.w))+24));
-    const bottom=Math.min(H,Math.ceil(Math.max(...bounds.map(b=>b.y+b.h))+24));
-    const canvas=document.createElement('canvas');canvas.width=Math.max(1,right-left);canvas.height=Math.max(1,bottom-top);
-    const c=canvas.getContext('2d');c.fillStyle='#ffffff';c.fillRect(0,0,canvas.width,canvas.height);
-    c.save();c.translate(-left,-top);ink.forEach(it=>drawItem(c,it));c.restore();
-    return {dataUrl:canvas.toDataURL('image/jpeg',0.9),x:left,y:top,w:right-left,h:bottom-top};
+  function selectedStrokes(){
+    return sel.filter(it=>it.type==='stroke').map(it=>({
+      points:it.pts.map(p=>({x:Number(p[0]),y:Number(p[1])})),
+      lineWidth:Number(it.size)||3
+    }));
   }
-  function extractLatex(data){
-    let value=(data&&(
-      data.latex_styled||data.latex||data.text||data.result
-    ))||'';
-    value=String(value).trim();
-    value=value.replace(/^```(?:latex)?\s*/i,'').replace(/\s*```$/,'');
-    value=value.replace(/^\\\[(.*)\\\]$/s,'$1').replace(/^\\\((.*)\\\)$/s,'$1');
-    return value.trim();
+  async function getEngine(){
+    if(!enginePromise){
+      enginePromise=(async()=>{
+        notice('Preparando reconocimiento matemático gratuito…');
+        const core=await import('https://esm.sh/ink-on@0.1.0/core?bundle');
+        const vocab=await core.loadVocab(MODEL_VOCAB);
+        const engine=new core.InferenceEngine({
+          encoderUrl:MODEL_ENCODER,
+          decoderUrl:MODEL_DECODER,
+          beamWidth:2,
+          maxDecodeSteps:160,
+          executionProvider:'wasm'
+        });
+        await engine.init();
+        return {core,vocab,engine};
+      })().catch(error=>{enginePromise=null;throw error});
+    }
+    return enginePromise;
+  }
+  function extractLatex(result){
+    let value=result&&result.latex?result.latex:'';
+    return String(value).trim().replace(/^```(?:latex)?\s*/i,'').replace(/\s*```$/,'');
   }
   ocrBtn.addEventListener('click',async function(){
-    const url=endpoint();
-    if(!url){settingsDialog();notice('Configura primero la URL de tu backend.');return}
+    if(!sel.some(it=>it.type==='stroke'))return;
     const oldText=ocrBtn.textContent;ocrBtn.disabled=true;ocrBtn.textContent='…';
     try{
-      const crop=cropSelectedInk();
-      const response=await fetch(url+'/math-ocr',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({image:crop.dataUrl})
-      });
-      let result={};try{result=await response.json()}catch(e){}
-      if(!response.ok)throw new Error(result.error||('Error del servicio ('+response.status+').'));
+      const strokes=selectedStrokes();
+      const {core,vocab,engine}=await getEngine();
+      if(!core.isStrokeMeaningful(strokes))throw new Error('Los trazos seleccionados son demasiado pequeños. Selecciona una expresión matemática completa.');
+      notice('Reconociendo la expresión en este dispositivo…');
+      const input=core.preprocessStrokes(strokes);
+      const result=await engine.recognize(input,vocab,'expression');
       const latex=extractLatex(result);
-      if(!latex)throw new Error('El servicio no devolvió una ecuación. Intenta seleccionar solo una expresión y vuelve a probar.');
+      if(!latex)throw new Error('No se pudo reconocer la expresión. Intenta seleccionar solo una ecuación y escribirla con trazos más claros.');
       if(!window.katex)throw new Error('No está disponible el renderizador matemático.');
+      try{window.katex.renderToString(latex,{throwOnError:true,displayMode:true})}
+      catch(e){throw new Error('El reconocimiento produjo una fórmula que necesita corrección: '+latex)}
+      const bounds=sel.filter(it=>it.type==='stroke').map(bbox);
+      const left=Math.max(8,Math.min(W-120,Math.min(...bounds.map(b=>b.x))));
+      const top=Math.max(8,Math.min(H-80,Math.min(...bounds.map(b=>b.y))));
       pasteFormulaOnBoard(latex);
       const formula=sel.find(it=>it.type==='formula');
-      if(formula){formula.x=Math.max(8,Math.min(W-120,crop.x));formula.y=Math.max(8,Math.min(H-70,crop.y));renderAll()}
-      notice('Ecuación reconocida. Revísala y edítala si hace falta; el manuscrito original se conserva.');
+      if(formula){formula.x=left;formula.y=top;renderAll();saveLocal('Ecuación reconocida',true)}
+      notice('Ecuación reconocida en tu dispositivo. Revisa el resultado; el manuscrito original se conserva.');
     }catch(error){
-      console.error('Math OCR:',error);
-      notice(error.message||'No se pudo reconocer la escritura.');
+      console.error('Reconocimiento matemático local:',error);
+      const message=String(error&&error.message||error);
+      if(/fetch|network|load|wasm|worker|cors/i.test(message))notice('No se pudo descargar o iniciar el modelo gratuito. Comprueba tu conexión y vuelve a intentarlo. Detalle: '+message);
+      else notice(message||'No se pudo reconocer la escritura.');
     }finally{ocrBtn.disabled=false;ocrBtn.textContent=oldText}
   });
 
