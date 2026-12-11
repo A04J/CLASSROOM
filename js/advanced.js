@@ -52,8 +52,10 @@
     const right=Math.min(W,Math.max(...boxes.map(b=>b.x+b.w))+pad);
     const bottom=Math.min(H,Math.max(...boxes.map(b=>b.y+b.h))+pad);
     const width=Math.max(1,right-left),height=Math.max(1,bottom-top);
-    // Resolución suficiente para símbolos pequeños sin enviar la hoja completa.
-    const scale=Math.min(3,Math.max(1.5,1100/Math.max(width,height)));
+    // Aumenta la resolución de los trazos pequeños sin rasterizar la hoja completa.
+    // Se limita el lado mayor para mantener la petición dentro de un tamaño razonable.
+    const longest=Math.max(width,height);
+    const scale=Math.min(3.5,Math.max(1.5,1800/longest));
     const canvas=document.createElement('canvas');
     canvas.width=Math.ceil(width*scale);canvas.height=Math.ceil(height*scale);
     const c=canvas.getContext('2d',{alpha:false});
@@ -62,7 +64,9 @@
     c.lineCap='round';c.lineJoin='round';
     for(const it of strokes){
       if(!Array.isArray(it.pts)||!it.pts.length)continue;
-      c.beginPath();c.strokeStyle=it.color||'#17233f';c.lineWidth=Math.max(1,Number(it.size)||3);
+      c.beginPath();c.strokeStyle=it.color||'#17233f';
+      // Evita que trazos finos desaparezcan al ampliarlos para el modelo visual.
+      c.lineWidth=Math.max(2.2,Number(it.size)||3);
       c.moveTo(it.pts[0][0],it.pts[0][1]);
       for(let i=1;i<it.pts.length;i++)c.lineTo(it.pts[i][0],it.pts[i][1]);
       if(it.pts.length===1){c.lineTo(it.pts[0][0]+0.1,it.pts[0][1]+0.1)}
@@ -84,7 +88,7 @@
     try{
       notice('Preparando los trazos seleccionados para la IA…');
       const {dataUrl,left,top}=makeSelectedImage(strokes);
-      notice('La IA está reconociendo tu expresión matemática…');
+      notice('La IA está leyendo los símbolos y su posición…');
       const response=await fetch(AI_ENDPOINT,{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({image:dataUrl})

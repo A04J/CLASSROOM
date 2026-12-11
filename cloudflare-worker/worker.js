@@ -56,7 +56,13 @@ export default {
         const result = await env.AI.run(MODEL, { prompt: 'agree', max_tokens: 8 });
         return json({ ok: true, message: 'Solicitud inicial de aceptación enviada.', result }, 200, origin);
       } catch (error) {
-        return json({ error: 'No se pudo activar el modelo: ' + (error?.message || 'error desconocido') }, 502, origin);
+        const message = String(error?.message || error || 'error desconocido');
+        // Cloudflare puede responder con este mensaje después de registrar la aceptación.
+        // En ese caso, la licencia ya quedó aceptada y se puede probar /math-ocr.
+        if (/thank you for accepting this model.?s terms|you may now use the model/i.test(message)) {
+          return json({ ok: true, accepted: true, message: 'Cloudflare confirmó la aceptación de los términos. Ya puedes probar el reconocimiento.' }, 200, origin);
+        }
+        return json({ error: 'No se pudo activar el modelo: ' + message }, 502, origin);
       }
     }
 
@@ -73,19 +79,25 @@ export default {
       if (image.length > 1700000) return json({ error: 'La imagen supera el tamaño permitido.' }, 413, origin);
 
       const prompt = [
-        'Transcribe exactamente la expresión matemática manuscrita de la imagen.',
-        'Devuelve únicamente LaTeX válido, sin explicaciones, sin Markdown y sin delimitadores $ o \\[ \\].',
-        'Conserva todos los números, variables, signos, exponentes, subíndices, fracciones, raíces, integrales y relaciones tal como aparecen.',
-        'Distingue cuidadosamente el signo igual = del signo menos -, y los dígitos 5 y 9.',
-        'No resuelvas ni simplifiques la expresión. No inventes símbolos.',
-        'Si no puedes leer una parte, usa \\text{?} en esa parte.',
-        'La respuesta debe ser una sola expresión LaTeX.'
+        'Eres un transcriptor experto de escritura matemática manuscrita. Tu tarea es COPIAR lo que aparece en la imagen, no resolverlo.',
+        'Lee toda la expresión de izquierda a derecha y respeta exactamente la posición espacial de cada símbolo.',
+        'Devuelve una sola expresión en LaTeX válido. No incluyas explicaciones, razonamiento, Markdown, etiquetas ni delimitadores de ecuación.',
+        'No cambies, completes, simplifiques, factorices ni corrijas matemáticamente lo escrito.',
+        'No conviertas una expresión en fracción si no existe una barra horizontal de fracción visible.',
+        'No conviertas un signo menos en una barra de fracción. No confundas una x manuscrita con el signo de multiplicación si el contexto gráfico indica una variable.',
+        'Distingue con especial cuidado 4, 5, 6, 9, x, +, -, =, paréntesis y barras horizontales.',
+        'Para fracciones, usa \\frac{numerador}{denominador} solo cuando se vea claramente numerador encima y denominador debajo de una barra.',
+        'Para raíces, usa \\sqrt{} solo si se ve el símbolo radical. Para integrales, conserva el integrando, los límites superior e inferior y su posición.',
+        'Conserva exponentes y subíndices únicamente cuando estén escritos en posición elevada o baja.',
+        'Si un símbolo no se puede distinguir con seguridad, escribe \\text{?} en esa posición; no adivines.',
+        'Antes de responder, comprueba visualmente que cada símbolo y su orden coincidan con la imagen.',
+        'La salida final debe contener únicamente LaTeX.'
       ].join(' ');
 
       const result = await env.AI.run(MODEL, {
         prompt,
         image,
-        max_tokens: 220,
+        max_tokens: 512,
         temperature: 0
       });
       const responseText = typeof result === 'string'
