@@ -1,0 +1,25 @@
+CONFIGURACIÓN DEL WORKER DE CLASSROOM (SIN CLAVES EN GITHUB)
+
+1. Entra al panel de Cloudflare y abre Workers & Pages.
+2. Abre el Worker existente: pizarra-matematica-api.
+3. En Settings > Bindings, añade un binding de tipo Workers AI.
+4. Usa exactamente el nombre de variable: AI
+5. Guarda y despliega el Worker.
+6. Abre Edit code y reemplaza TODO el código por el contenido de worker.js de esta carpeta. Guarda y despliega.
+7. Abre en el navegador https://pizarra-matematica-api.corre8850.workers.dev/health
+   Debe devolver JSON con ok:true. Si aparece “Origen no autorizado” al abrir directamente,
+   prueba desde la pizarra; el Worker restringe peticiones web al origen GitHub Pages.
+8. La primera vez, desde la consola del navegador abierta en la página GitHub Pages,
+   ejecuta:
+   fetch('https://pizarra-matematica-api.corre8850.workers.dev/activate-model',{method:'POST'})
+   Esto envía la solicitud inicial de aceptación de la licencia de Meta requerida por el modelo.
+9. Recarga la pizarra, selecciona únicamente los trazos de una ecuación y pulsa Σ.
+
+IMPORTANTE SOBRE EL PLAN GRATUITO
+- Mantén tu cuenta de Workers en el plan Free. No actives Workers Paid ni facturación de pago.
+- Workers AI ofrece 10.000 Neurons diarios gratuitos en Workers Free; al alcanzar el límite,
+  las operaciones se rechazan hasta el reinicio diario. No hay que configurar un método de pago.
+- La cuota se comparte entre todos los usuarios de este Worker.
+- El endpoint es público para las personas que conozcan su URL; CORS limita el uso normal desde
+  otros sitios web, pero no es autenticación fuerte contra llamadas hechas con herramientas externas.
+- La imagen recortada de los trazos seleccionados se envía a Cloudflare para el reconocimiento.
